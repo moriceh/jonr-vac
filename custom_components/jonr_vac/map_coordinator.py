@@ -16,6 +16,7 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from .cloud.connector import XiaomiCloud
 from .cloud.mqtt import MqttMessage
 from .const import (
+    CONF_CLOUD_DEVICE_ID,
     CONF_DEVICE_ID,
     CONF_MODEL,
     CONF_PASS_TOKEN,
@@ -327,7 +328,7 @@ class JonrMapCoordinator(DataUpdateCoordinator[MapResult]):
         # No password: the saved session is restored and renewed via passToken.
         cloud = XiaomiCloud(d[CONF_USERNAME])
         cloud.restore_session(d[CONF_USER_ID], d[CONF_SSECURITY], d[CONF_SERVICE_TOKEN],
-                              d.get(CONF_PASS_TOKEN))
+                              d.get(CONF_PASS_TOKEN), d.get(CONF_CLOUD_DEVICE_ID))
         self._cloud = cloud
 
         cap = self._device.profile.map
@@ -679,6 +680,7 @@ class JonrMapCoordinator(DataUpdateCoordinator[MapResult]):
                 CONF_SERVICE_TOKEN: self._cloud.service_token,
                 CONF_SSECURITY: self._cloud.ssecurity,
                 CONF_PASS_TOKEN: self._cloud.pass_token or "",
+                CONF_CLOUD_DEVICE_ID: self._cloud.device_id,
             },
         )
         _LOGGER.info("Renewed Xiaomi cloud session via passToken")

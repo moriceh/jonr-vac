@@ -31,6 +31,7 @@ from .cloud.oauth import (
     resolve_region_from_code,
 )
 from .const import (
+    CONF_CLOUD_DEVICE_ID,
     CONF_DEVICE_ID,
     CONF_HOST,
     CONF_MAC,
@@ -191,8 +192,11 @@ class JonrVacuumConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         """Re-enter credentials, log in again, swap the tokens in place."""
         if user_input is not None:
+            reauth_entry = self._get_reauth_entry()
             self._cloud = XiaomiCloud(
-                user_input[CONF_USERNAME], user_input[CONF_PASSWORD]
+                user_input[CONF_USERNAME],
+                user_input[CONF_PASSWORD],
+                device_id=reauth_entry.data.get(CONF_CLOUD_DEVICE_ID),
             )
             self._data[CONF_USERNAME] = user_input[CONF_USERNAME]
             # Password is used only to mint fresh tokens below; never persisted.
@@ -222,6 +226,7 @@ class JonrVacuumConfigFlow(ConfigFlow, domain=DOMAIN):
                 CONF_SSECURITY: cloud.ssecurity,
                 CONF_SERVICE_TOKEN: cloud.service_token,
                 CONF_PASS_TOKEN: cloud.pass_token or "",
+                CONF_CLOUD_DEVICE_ID: cloud.device_id,
             },
         )
 
@@ -335,6 +340,7 @@ class JonrVacuumConfigFlow(ConfigFlow, domain=DOMAIN):
                 CONF_SSECURITY: cloud.ssecurity,
                 CONF_SERVICE_TOKEN: cloud.service_token,
                 CONF_PASS_TOKEN: cloud.pass_token or "",
+                CONF_CLOUD_DEVICE_ID: cloud.device_id,
                 CONF_WIFI_SN: wifi_sn or "",
             }
         )

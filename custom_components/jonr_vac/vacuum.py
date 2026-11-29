@@ -26,6 +26,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from . import JonrConfigEntry
 from .cloud.connector import XiaomiCloud
 from .const import (
+    CONF_CLOUD_DEVICE_ID,
     CONF_DEVICE_ID,
     CONF_PASS_TOKEN,
     CONF_SERVER,
@@ -599,6 +600,7 @@ def _cloud_do_action(data: dict, action, params: list) -> None:
         data[CONF_SSECURITY],
         data[CONF_SERVICE_TOKEN],
         data.get(CONF_PASS_TOKEN),
+        data.get(CONF_CLOUD_DEVICE_ID),
     )
     attempts = [params]
     if action.in_piid is not None:
@@ -642,6 +644,7 @@ def _cloud_set_current_map(data: dict, device: XtlVacuumDevice, map_id: int) -> 
         data[CONF_SSECURITY],
         data[CONF_SERVICE_TOKEN],
         data.get(CONF_PASS_TOKEN),
+        data.get(CONF_CLOUD_DEVICE_ID),
     )
     last: object = None
     for in_params in attempts:

@@ -35,14 +35,18 @@ class CaptchaRequired(Exception):
 
 
 class XiaomiCloud:
-    def __init__(self, username: str, password: str = ""):
+    def __init__(self, username: str, password: str = "", device_id: str | None = None):
         # password is only needed for the interactive login (begin_login). Session
         # restore + passToken renewal never use it, so it defaults to empty.
         self._u = username
         self._p = password
         self._s = requests.session()
         self._agent = _agent()
-        self._device_id = "".join(chr(random.randint(97, 122)) for _ in range(6))
+        self._device_id = (
+            str(device_id)
+            if device_id
+            else "".join(chr(random.randint(97, 122)) for _ in range(6))
+        )
         self._sign = None
         self.ssecurity = None
         self.user_id = None
@@ -55,6 +59,18 @@ class XiaomiCloud:
         self._2fa_ctx: str | None = None
         self._lp_url: str | None = None
 
+    @property
+    def device_id(self) -> str:
+        """Stable client deviceId used during Xiaomi account login/refresh."""
+        return self._device_id
+
+    def _set_auth_cookies(self) -> None:
+        """Set the sdkVersion and deviceId cookies Xiaomi expects on auth calls."""
+        self._s.cookies.set("sdkVersion", "accountsdk-18.8.15", domain="mi.com")
+        self._s.cookies.set("sdkVersion", "accountsdk-18.8.15", domain="xiaomi.com")
+        self._s.cookies.set("deviceId", self._device_id, domain="mi.com")
+        self._s.cookies.set("deviceId", self._device_id, domain="xiaomi.com")
+
     # --- QR login -------------------------------------------------------
     def qr_begin(self) -> tuple[bytes, str]:
         """Start QR login. Returns (QR image bytes, login URL).
@@ -65,10 +81,7 @@ class XiaomiCloud:
         and we must serve Xiaomi's QR image (re-encoding it ourselves fails too).
         """
         h = {"User-Agent": self._agent}
-        self._s.cookies.set("sdkVersion", "accountsdk-18.8.15", domain="mi.com")
-        self._s.cookies.set("sdkVersion", "accountsdk-18.8.15", domain="xiaomi.com")
-        self._s.cookies.set("deviceId", self._device_id, domain="mi.com")
-        self._s.cookies.set("deviceId", self._device_id, domain="xiaomi.com")
+        self._set_auth_cookies()
 
         r = self._s.get(
             "https://account.xiaomi.com/pass/serviceLogin?sid=xiaomiio&_json=true",
@@ -142,12 +155,16 @@ class XiaomiCloud:
                 }
         return list(found.values())
 
-    def restore_session(self, user_id, ssecurity, service_token, pass_token=None) -> None:
+    def restore_session(
+        self, user_id, ssecurity, service_token, pass_token=None, device_id=None
+    ) -> None:
         """Reuse a session captured at config-flow time (no re-login)."""
         self.user_id = user_id
         self.ssecurity = ssecurity
         self.service_token = service_token
         self.pass_token = pass_token
+        if device_id:
+            self._device_id = str(device_id)
 
     def refresh(self) -> bool:
         """Renew ssecurity + serviceToken using the long-lived passToken.
@@ -155,8 +172,13 @@ class XiaomiCloud:
         No password / captcha / 2FA. Returns True if a fresh session was minted.
         """
         if not self.pass_token or not self.user_id:
+            _LOGGER.warning(
+                "Cannot refresh Xiaomi session: missing %s",
+                "pass_token" if not self.pass_token else "user_id",
+            )
             return False
         h = {"User-Agent": self._agent}
+        self._set_auth_cookies()
         self._s.cookies.set("userId", str(self.user_id), domain="xiaomi.com")
         self._s.cookies.set("passToken", self.pass_token, domain="xiaomi.com")
         try:
@@ -166,26 +188,31 @@ class XiaomiCloud:
             )
             j = _to_json(r.text)
             if "ssecurity" not in j or not j.get("location"):
+                _LOGGER.warning(
+                    "Xiaomi session refresh rejected (code=%s, has_notification=%s, desc=%s)",
+                    j.get("code"),
+                    bool(j.get("notificationUrl")),
+                    j.get("desc", ""),
+                )
                 return False
             self.ssecurity = j["ssecurity"]
             self.pass_token = j.get("passToken", self.pass_token)
             r2 = self._s.get(j["location"], headers=h, timeout=10)
             token = r2.cookies.get("serviceToken")
-        except Exception:  # noqa: BLE001
+        except Exception as err:  # noqa: BLE001
+            _LOGGER.warning("Xiaomi session refresh failed: %s", err)
             return False
         if token:
             self.service_token = token
             return True
+        _LOGGER.warning("Xiaomi session refresh did not return a serviceToken")
         return False
 
     # --- login: resumable state machine ---------------------------------
     # States returned by begin_login/submit_*: "ok" | "captcha" | "2fa" | "fail".
     # On "captcha", self.captcha_image holds PNG bytes to show the user.
     def begin_login(self) -> str:
-        self._s.cookies.set("sdkVersion", "accountsdk-18.8.15", domain="mi.com")
-        self._s.cookies.set("sdkVersion", "accountsdk-18.8.15", domain="xiaomi.com")
-        self._s.cookies.set("deviceId", self._device_id, domain="mi.com")
-        self._s.cookies.set("deviceId", self._device_id, domain="xiaomi.com")
+        self._set_auth_cookies()
         r = self._s.get(
             "https://account.xiaomi.com/pass/serviceLogin?sid=xiaomiio&_json=true",
             headers={"User-Agent": self._agent}, cookies={"userId": self._u}, timeout=10,
@@ -300,7 +327,7 @@ class XiaomiCloud:
                     "https://account.xiaomi.com/identity/auth/verifyEmail",
                     params={"_flag": "8", "_json": "true", "sid": "xiaomiio",
                             "context": context, "mask": "0", "_locale": "en_US"},
-                    data={"_flag": "8", "ticket": code, "trust": "false", "_json": "true",
+                    data={"_flag": "8", "ticket": code, "trust": "true", "_json": "true",
                           "ick": self._s.cookies.get("ick", "")},
                     headers=h, timeout=10,
                 )
