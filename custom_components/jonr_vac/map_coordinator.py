@@ -8,6 +8,8 @@ import logging
 import time
 from datetime import timedelta
 
+import requests
+
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
@@ -535,9 +537,16 @@ class JonrMapCoordinator(DataUpdateCoordinator[MapResult]):
                 slot_results = await self.hass.async_add_executor_job(self._fetch_slots)
             except SessionExpired:
                 # Token likely expired — renew it with the passToken and retry.
-                # If renewal fails, the passToken is dead too: ask the user to
-                # re-auth (raises a reauth flow) rather than dead-end.
-                if not await self._refresh_and_persist():
+                # A transient network/DNS error during refresh is not an auth
+                # failure: raise UpdateFailed so HA retries next cycle instead
+                # of triggering a reauth repair.
+                try:
+                    refreshed = await self._refresh_and_persist()
+                except requests.RequestException as err:
+                    raise UpdateFailed(
+                        f"Xiaomi cloud session refresh failed (network error): {err}"
+                    ) from err
+                if not refreshed:
                     raise ConfigEntryAuthFailed("Xiaomi cloud map session expired") from None
                 try:
                     slot_results = await self.hass.async_add_executor_job(self._fetch_slots)

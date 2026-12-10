@@ -4,6 +4,9 @@ from __future__ import annotations
 import logging
 from unittest.mock import MagicMock, patch
 
+import pytest
+import requests
+
 from cloud.connector import XiaomiCloud
 
 
@@ -106,3 +109,34 @@ def test_refresh_logs_warning_when_xiaomi_rejects_refresh(caplog) -> None:
 
     assert ok is False
     assert "has_notification=True" in caplog.text
+
+
+def test_refresh_reraises_network_errors(caplog) -> None:
+    cloud = XiaomiCloud("user@example.com")
+    cloud.restore_session("uid-1", "old-ssec", "old-svc", "pass-1", device_id="dev123")
+
+    with (
+        caplog.at_level(logging.WARNING),
+        patch.object(
+            cloud._s,
+            "get",
+            side_effect=requests.exceptions.ConnectionError("NameResolutionError"),
+        ),
+        pytest.raises(requests.exceptions.ConnectionError),
+    ):
+        cloud.refresh()
+
+    assert "network error" in caplog.text
+
+
+def test_refresh_reraises_http_5xx() -> None:
+    cloud = XiaomiCloud("user@example.com")
+    cloud.restore_session("uid-1", "old-ssec", "old-svc", "pass-1", device_id="dev123")
+
+    resp = MagicMock(status_code=502)
+    resp.raise_for_status.side_effect = requests.exceptions.HTTPError("502 Bad Gateway")
+    with (
+        patch.object(cloud._s, "get", return_value=resp),
+        pytest.raises(requests.exceptions.HTTPError),
+    ):
+        cloud.refresh()

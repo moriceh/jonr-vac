@@ -186,6 +186,8 @@ class XiaomiCloud:
                 "https://account.xiaomi.com/pass/serviceLogin?sid=xiaomiio&_json=true",
                 headers=h, cookies={"userId": str(self.user_id)}, timeout=10,
             )
+            if isinstance(r.status_code, int) and r.status_code >= 500:
+                r.raise_for_status()
             j = _to_json(r.text)
             if "ssecurity" not in j or not j.get("location"):
                 _LOGGER.warning(
@@ -198,7 +200,12 @@ class XiaomiCloud:
             self.ssecurity = j["ssecurity"]
             self.pass_token = j.get("passToken", self.pass_token)
             r2 = self._s.get(j["location"], headers=h, timeout=10)
+            if isinstance(r2.status_code, int) and r2.status_code >= 500:
+                r2.raise_for_status()
             token = r2.cookies.get("serviceToken")
+        except requests.RequestException as err:
+            _LOGGER.warning("Xiaomi session refresh network error: %s", err)
+            raise
         except Exception as err:  # noqa: BLE001
             _LOGGER.warning("Xiaomi session refresh failed: %s", err)
             return False

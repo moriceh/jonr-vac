@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+import requests
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
 from homeassistant.helpers.update_coordinator import UpdateFailed
@@ -342,6 +343,32 @@ async def test_map_coordinator_session_expiry_refresh_fails_raises_auth_failed(
         patch.object(coord, "_refresh_and_persist", new=AsyncMock(return_value=False)),
         patch.object(hass, "async_add_executor_job", new=AsyncMock(side_effect=_exec)),
         pytest.raises(ConfigEntryAuthFailed),
+    ):
+        await coord._async_update_data()
+
+
+async def test_map_coordinator_refresh_network_error_raises_update_failed_not_reauth(
+    hass: HomeAssistant,
+) -> None:
+    """Transient DNS/connection errors during passToken refresh must raise
+    UpdateFailed so HA retries instead of triggering a reauth repair."""
+    coord = _map_coord(hass)
+
+    fetcher = MagicMock()
+    fetcher.fetch.side_effect = SessionExpired("dead")
+    coord._fetcher = fetcher
+
+    async def _exec(fn, *a):
+        return fn(*a)
+
+    with (
+        patch.object(
+            coord,
+            "_refresh_and_persist",
+            new=AsyncMock(side_effect=requests.exceptions.ConnectionError("DNS")),
+        ),
+        patch.object(hass, "async_add_executor_job", new=AsyncMock(side_effect=_exec)),
+        pytest.raises(UpdateFailed),
     ):
         await coord._async_update_data()
 
