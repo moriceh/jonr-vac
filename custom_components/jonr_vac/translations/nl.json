@@ -577,6 +577,21 @@
       "clean_building": {
         "name": "Kaart herbouwen"
       }
+    },
+    "vacuum": {
+      "jonr_vacuum": {
+        "state_attributes": {
+          "fan_speed": {
+            "name": "Ventilatorsnelheid",
+            "state": {
+              "quiet": "Stil",
+              "standard": "Standaard",
+              "strong": "Sterk",
+              "turbo": "Turbo"
+            }
+          }
+        }
+      }
     }
   },
   "services": {

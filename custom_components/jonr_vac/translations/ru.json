@@ -577,6 +577,21 @@
       "clean_building": {
         "name": "Перестроить карту"
       }
+    },
+    "vacuum": {
+      "jonr_vacuum": {
+        "state_attributes": {
+          "fan_speed": {
+            "name": "Скорость вентилятора",
+            "state": {
+              "quiet": "Тихий",
+              "standard": "Стандартный",
+              "strong": "Мощный",
+              "turbo": "Турбо"
+            }
+          }
+        }
+      }
     }
   },
   "services": {

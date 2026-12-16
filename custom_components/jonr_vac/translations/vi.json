@@ -640,6 +640,21 @@
       "clean_building": {
         "name": "Rebuild map"
       }
+    },
+    "vacuum": {
+      "jonr_vacuum": {
+        "state_attributes": {
+          "fan_speed": {
+            "name": "Fan speed",
+            "state": {
+              "quiet": "Quiet",
+              "standard": "Standard",
+              "strong": "Strong",
+              "turbo": "Turbo"
+            }
+          }
+        }
+      }
     }
   },
   "services": {
