@@ -194,6 +194,52 @@ async def test_vacuum_set_fan_speed_rejects_unknown(hass: HomeAssistant) -> None
     coord.device.set_fan_speed.assert_not_called()
 
 
+def test_vacuum_clean_area_feature_gated_on_map() -> None:
+    """CLEAN_AREA is offered only when a cloud map coordinator is present."""
+    entry_no_map = _make_entry()
+    entry_no_map.runtime_data.map = None
+    vac_local = JonrVacuum(_make_coordinator(), entry_no_map)
+    assert not (vac_local.supported_features & VacuumEntityFeature.CLEAN_AREA)
+
+    entry_with_map = _make_entry()
+    entry_with_map.runtime_data.map = MagicMock()
+    vac_cloud = JonrVacuum(_make_coordinator(), entry_with_map)
+    assert vac_cloud.supported_features & VacuumEntityFeature.CLEAN_AREA
+
+
+async def test_vacuum_get_segments_sorted_with_default_names() -> None:
+    """async_get_segments sorts by area id and falls back to 'Room {area_id}'."""
+    entry = _make_entry()
+    entry.runtime_data.map = MagicMock(
+        data=MagicMock(
+            attributes={
+                "rooms": {
+                    "4": {"id": 2, "name": "Kitchen"},
+                    "3": {"id": 1, "name": ""},
+                }
+            }
+        )
+    )
+    vac = JonrVacuum(_make_coordinator(), entry)
+
+    segments = await vac.async_get_segments()
+
+    assert [(s.id, s.name) for s in segments] == [("3", "Room 1"), ("4", "Kitchen")]
+
+
+async def test_vacuum_clean_segments_delegates_in_order(hass: HomeAssistant) -> None:
+    """async_clean_segments converts string ids to ints and preserves order."""
+    coord = _make_coordinator()
+    coord.async_schedule_confirm = MagicMock()
+    vac = JonrVacuum(coord, _make_entry())
+    vac.hass = hass
+
+    await vac.async_clean_segments(["5", "3"])
+
+    coord.device.clean_segments.assert_called_once_with([5, 3])
+    coord.async_schedule_confirm.assert_called_once()
+
+
 # ---------------------------------------------------------------------------
 # Select entity conditional creation
 # ---------------------------------------------------------------------------
