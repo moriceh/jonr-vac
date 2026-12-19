@@ -154,6 +154,46 @@ def test_vacuum_locate_absent_when_neither_locate_nor_alarm() -> None:
     assert not (vac.supported_features & VacuumEntityFeature.LOCATE)
 
 
+def test_vacuum_fan_speed_feature_and_list() -> None:
+    """Suction power is offered natively when the profile has a gear table."""
+    coord = _make_coordinator()  # fan_speeds = {"quiet": 1, "normal": 2}; raw 1
+    vac = JonrVacuum(coord, _make_entry())
+    assert vac.supported_features & VacuumEntityFeature.FAN_SPEED
+    assert vac.fan_speed_list == ["quiet", "normal"]
+    assert vac.fan_speed == "quiet"
+
+
+def test_vacuum_fan_speed_absent_without_gear_table() -> None:
+    coord = _make_coordinator({"fan_speeds": {}})
+    vac = JonrVacuum(coord, _make_entry())
+    assert not (vac.supported_features & VacuumEntityFeature.FAN_SPEED)
+
+
+async def test_vacuum_set_fan_speed_writes_and_applies(hass: HomeAssistant) -> None:
+    coord = _make_coordinator()
+    coord.async_schedule_confirm = MagicMock()
+    coord.async_apply_raw = MagicMock()
+    vac = JonrVacuum(coord, _make_entry())
+    vac.hass = hass
+
+    await vac.async_set_fan_speed("normal")
+
+    coord.device.set_fan_speed.assert_called_once_with("normal")
+    coord.async_apply_raw.assert_called_once_with("fan_speed_raw", 2)
+    coord.async_schedule_confirm.assert_called_once()
+
+
+async def test_vacuum_set_fan_speed_rejects_unknown(hass: HomeAssistant) -> None:
+    coord = _make_coordinator()
+    vac = JonrVacuum(coord, _make_entry())
+    vac.hass = hass
+
+    with pytest.raises(HomeAssistantError):
+        await vac.async_set_fan_speed("ludicrous")
+
+    coord.device.set_fan_speed.assert_not_called()
+
+
 # ---------------------------------------------------------------------------
 # Select entity conditional creation
 # ---------------------------------------------------------------------------

@@ -577,6 +577,21 @@
       "clean_building": {
         "name": "Karte neu aufbauen"
       }
+    },
+    "vacuum": {
+      "jonr_vacuum": {
+        "state_attributes": {
+          "fan_speed": {
+            "name": "Lüftergeschwindigkeit",
+            "state": {
+              "quiet": "Leise",
+              "standard": "Standard",
+              "strong": "Stark",
+              "turbo": "Turbo"
+            }
+          }
+        }
+      }
     }
   },
   "services": {

@@ -167,6 +167,9 @@ async def async_setup_entry(
 class JonrVacuum(CoordinatorEntity[JonrVacuumCoordinator], StateVacuumEntity):
     _attr_has_entity_name = True
     _attr_name = None
+    # Lets Home Assistant translate the fan_speed attribute values
+    # (entity.vacuum.jonr_vacuum.state_attributes in translations/).
+    _attr_translation_key = "jonr_vacuum"
 
     def __init__(self, coordinator: JonrVacuumCoordinator, entry: ConfigEntry) -> None:
         super().__init__(coordinator)
@@ -182,6 +185,14 @@ class JonrVacuum(CoordinatorEntity[JonrVacuumCoordinator], StateVacuumEntity):
         # (the room table comes from the map) and this HA knows Segment.
         if Segment is not None and getattr(entry.runtime_data, "map", None) is not None:
             support |= VacuumEntityFeature.CLEAN_AREA
+        # Suction power in the native more-info dialog / fan-speed service:
+        # offered whenever the model's profile defines the gear table (the
+        # same table the "fan_speed" select entity uses).
+        self._fan_speeds: dict[str, int] = dict(getattr(core, "fan_speeds", None) or {})
+        self._fan_reverse = {raw: name for name, raw in self._fan_speeds.items()}
+        if self._fan_speeds:
+            support |= VacuumEntityFeature.FAN_SPEED
+            self._attr_fan_speed_list = list(self._fan_speeds)
         self._attr_supported_features = support
         base = entry.unique_id or entry.entry_id
         self._attr_unique_id = f"{base}_vacuum"
@@ -195,6 +206,22 @@ class JonrVacuum(CoordinatorEntity[JonrVacuumCoordinator], StateVacuumEntity):
     @property
     def activity(self) -> VacuumActivity:
         return _ACTIVITY.get(self.coordinator.data.activity, VacuumActivity.IDLE)
+
+    @property
+    def fan_speed(self) -> str | None:
+        """Current suction preset (same labels as the fan_speed select)."""
+        return self._fan_reverse.get(self.coordinator.data.fan_speed_raw)
+
+    async def async_set_fan_speed(self, fan_speed: str, **kwargs) -> None:
+        if fan_speed not in self._fan_speeds:
+            raise HomeAssistantError(
+                f"Unknown fan speed '{fan_speed}', expected one of "
+                f"{', '.join(self._fan_speeds)}"
+            )
+        await self.hass.async_add_executor_job(self._device.set_fan_speed, fan_speed)
+        # Show the written value right away; the poll only confirms it.
+        self.coordinator.async_apply_raw("fan_speed_raw", self._fan_speeds[fan_speed])
+        self.coordinator.async_schedule_confirm()
 
     @property
     def extra_state_attributes(self) -> dict:

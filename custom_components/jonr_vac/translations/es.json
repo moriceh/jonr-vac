@@ -577,6 +577,21 @@
       "clean_building": {
         "name": "Reconstruir mapa"
       }
+    },
+    "vacuum": {
+      "jonr_vacuum": {
+        "state_attributes": {
+          "fan_speed": {
+            "name": "Velocidad del ventilador",
+            "state": {
+              "quiet": "Silencioso",
+              "standard": "Estándar",
+              "strong": "Fuerte",
+              "turbo": "Turbo"
+            }
+          }
+        }
+      }
     }
   },
   "services": {

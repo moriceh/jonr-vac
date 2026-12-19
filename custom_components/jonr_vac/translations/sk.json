@@ -640,6 +640,21 @@
       "clean_building": {
         "name": "Znovu vytvoriť mapu"
       }
+    },
+    "vacuum": {
+      "jonr_vacuum": {
+        "state_attributes": {
+          "fan_speed": {
+            "name": "Rýchlosť ventilátora",
+            "state": {
+              "quiet": "Tichá",
+              "standard": "Štandardná",
+              "strong": "Silná",
+              "turbo": "Turbo"
+            }
+          }
+        }
+      }
     }
   },
   "services": {

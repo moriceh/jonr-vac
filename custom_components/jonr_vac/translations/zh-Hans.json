@@ -577,6 +577,21 @@
       "clean_building": {
         "name": "重建地图"
       }
+    },
+    "vacuum": {
+      "jonr_vacuum": {
+        "state_attributes": {
+          "fan_speed": {
+            "name": "风速",
+            "state": {
+              "quiet": "安静",
+              "standard": "标准",
+              "strong": "强劲",
+              "turbo": "涡轮"
+            }
+          }
+        }
+      }
     }
   },
   "services": {

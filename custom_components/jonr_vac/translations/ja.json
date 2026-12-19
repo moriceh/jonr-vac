@@ -577,6 +577,21 @@
       "clean_building": {
         "name": "地図を再構築"
       }
+    },
+    "vacuum": {
+      "jonr_vacuum": {
+        "state_attributes": {
+          "fan_speed": {
+            "name": "ファン速度",
+            "state": {
+              "quiet": "静音",
+              "standard": "標準",
+              "strong": "強",
+              "turbo": "ターボ"
+            }
+          }
+        }
+      }
     }
   },
   "services": {

@@ -640,6 +640,21 @@
       "clean_building": {
         "name": "Reconstruire la carte"
       }
+    },
+    "vacuum": {
+      "jonr_vacuum": {
+        "state_attributes": {
+          "fan_speed": {
+            "name": "Puissance d'aspiration",
+            "state": {
+              "quiet": "Silencieux",
+              "standard": "Standard",
+              "strong": "Fort",
+              "turbo": "Turbo"
+            }
+          }
+        }
+      }
     }
   },
   "services": {
