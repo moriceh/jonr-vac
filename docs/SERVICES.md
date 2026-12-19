@@ -23,7 +23,9 @@ card's presets ([Map card](MAP_CARD.md)).
 
 ### `clean_segment` — clean specific rooms
 
-Clean one or more rooms by map room id.
+Clean one or more rooms by map room id. (On Home Assistant 2026.3+, the
+native `vacuum.clean_area` action is also supported when a cloud map
+session is active.)
 
 | Field | Type | Notes |
 |---|---|---|

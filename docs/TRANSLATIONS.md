@@ -12,10 +12,11 @@ nameless.
 
 | Language | Keys | Status |
 |---|---|---|
-| English (`en`) | 375 / 375 | ✅ complete (source language, mirrored by `strings.json`) |
-| French (`fr`) | 375 / 375 | ✅ complete |
-| German, Spanish, Italian, Dutch, Polish, Portuguese, Portuguese (BR), Japanese, Russian, Simplified Chinese | 375 / 375 | ✅ complete |
-| Korean (`ko`), Vietnamese (`vi`), Traditional Chinese (`zh-Hant`) | 375 / 375 | ✅ complete — error labels/solutions from the plugin, the rest English (see below) |
+| English (`en`) | 380 / 380 | ✅ complete (source language, mirrored by `strings.json`) |
+| French (`fr`) | 380 / 380 | ✅ complete |
+| Slovak (`sk`) | 380 / 380 | ✅ complete (community-contributed, incl. error solutions) |
+| German, Spanish, Italian, Dutch, Polish, Portuguese, Portuguese (BR), Japanese, Russian, Simplified Chinese | 380 / 380 | ✅ complete |
+| Korean (`ko`), Vietnamese (`vi`), Traditional Chinese (`zh-Hant`) | 380 / 380 | ✅ complete — error labels/solutions from the plugin, the rest English (see below) |
 
 Every key exists in every shipped language. Where the official Mi Home
 plugin ships a label for a string (its `keywordN` multilingual tables cover
@@ -36,10 +37,10 @@ over `en.json`, so each of these files is a complete copy of `en.json`
 with the plugin-sourced values written in.
 
 Error **solutions** follow the same vendor-language set: `de`, `es`, `it`,
-`pl`, `ru`, `zh-Hans`, `zh-Hant`, `ko`, `vi` (+ the hand-polished `en`/`fr`
-tables) — anything outside the plugin's set (`ja`, `nl`, `pt`, …) gets
-English solutions, like the plugin itself. `zh-Hant/zh-HK/zh-TW` select
-Traditional, any other `zh` selects Simplified.
+`pl`, `ru`, `zh-Hans`, `zh-Hant`, `ko`, `vi` (+ the hand-written
+`en`/`fr`/`sk` tables) — anything outside that set (`ja`, `nl`, `pt`, …)
+gets English solutions, like the plugin itself. `zh-Hant/zh-HK/zh-TW`
+select Traditional, any other `zh` selects Simplified.
 
 ## What translates where
 

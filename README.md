@@ -19,8 +19,8 @@ Assistant Community store.](https://my.home-assistant.io/badges/hacs_repository.
   remote control.
 - **Live cloud map**: a floor-plan camera (rendered PNG) plus a vector
   endpoint (`/api/jonr_vac/map/<target>`) for the companion Lovelace card,
-  room names, saved-map switching with room/zone presets, MQTT-pushed
-  refreshes while Mi Home uploads.
+  room names, native `vacuum.clean_area` support (HA 2026.3+), saved-map
+  switching with room/zone presets, MQTT-pushed refreshes while Mi Home uploads.
 - **Errors & notifications**: robot and dock error codes surface as sensors,
   always-fired [bus events](docs/EVENTS.md) and optional
   [persistent notifications](docs/NOTIFICATIONS.md) with the fix-it text.

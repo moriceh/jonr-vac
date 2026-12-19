@@ -10,14 +10,17 @@ rather than sitting `unknown` forever.
 
 ## Vacuum
 
-The main `vacuum` entity: start, pause, stop, return-to-dock and locate
-(locate is the "find me" beep). Everything richer than these five lives in
-the [services](SERVICES.md).
+The main `vacuum` entity: start, pause, stop, return-to-dock, locate
+(the "find me" beep), native suction power (`vacuum.set_fan_speed` and
+the HA more-info picker) and native Home Assistant "clean by area"
+(`vacuum.clean_area`, HA 2026.3+ when a cloud map session is active).
+Everything richer than these lives in the [services](SERVICES.md).
 
 | Attribute / feature | Backed by |
 |---|---|
 | Activity (`cleaning` / `paused` / `idle` / `returning` / `docked` / `error`) | MIoT status (1.2-style state + `Relocate` reads as cleaning) |
-| Fan speed preset, water level, mopping mode | mirrors of the selects below |
+| Fan speed (`fan_speed` / `fan_speed_list` / `async_set_fan_speed`) | MIoT `17.26` via `device.set_fan_speed` (mirrors the `fan_speed` select) |
+| Clean by area (`async_get_segments` / `async_clean_segments`, HA 2026.3+) | Map camera `rooms` attribute → `device.clean_segments` |
 | Battery level | battery prop |
 
 ## Selects (13)
