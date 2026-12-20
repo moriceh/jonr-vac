@@ -74,8 +74,13 @@ def test_error_attrs_label_falls_back_without_translation(monkeypatch):
     assert out["label"] == f"Error {unmapped}"
 
 
-def test_error_attrs_none_while_healthy(monkeypatch):
-    """No attributes at all while the robot reports no fault."""
+def test_error_attrs_empty_while_healthy(monkeypatch):
+    """Attributes keep a stable schema (code=0, rest None) while healthy."""
     attrs_fn, _ = _error_attrs_fn(monkeypatch, "station_error")
 
-    assert attrs_fn(SimpleNamespace(station_error_raw=0), "en") is None
+    assert attrs_fn(SimpleNamespace(station_error_raw=0), "en") == {
+        "code": 0,
+        "label": None,
+        "solution": None,
+        "image": None,
+    }

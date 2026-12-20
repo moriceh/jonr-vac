@@ -112,15 +112,16 @@ def _has_xtl_prop(attr: str) -> Callable[[ModelProfile], bool]:
 
 
 def _error_attrs(code_fn: Callable[[VacuumStatus], int | None],
-                 keys: dict) -> Callable[[VacuumStatus, str], dict | None]:
+                 keys: dict) -> Callable[[VacuumStatus, str], dict]:
     """attrs_lang_fn builder for the ENUM error sensors: code + the human
     label + the plugin's fix-it text (all EN/FR picked by language) + the
-    official fault picture file. None at 0 so the entity carries no stale
-    attributes while healthy."""
-    def attrs(status: VacuumStatus, lang: str) -> dict | None:
+    official fault picture file. Always exposes the four keys (code=0,
+    others None while healthy) so automations and HA attribute checks see
+    a stable schema."""
+    def attrs(status: VacuumStatus, lang: str) -> dict:
         code = code_fn(status)
         if not code:
-            return None
+            return {"code": 0, "label": None, "solution": None, "image": None}
         sol = xtl_error_solutions(lang).get(code, "")
         # Same table the bubble in error_events renders (translations/*.json
         # robot_error states) — pushes use it instead of the raw slug so a
