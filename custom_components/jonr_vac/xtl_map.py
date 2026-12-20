@@ -486,6 +486,20 @@ def _decode_trace(field) -> list[tuple[int, list[tuple[float, float]]]]:
     ]
 
 
+def room_records(rooms) -> list[dict]:
+    """The map camera's `rooms` attribute as a list of room records.
+
+    The attribute is a record keyed by room id (see the `rooms` entry built in
+    `render_xtl_map`), so `list(rooms)` would hand back the id *strings*, not
+    the records. A plain list of records is accepted too, and anything that is
+    not a dict is dropped so callers can safely call `.get()` on every item."""
+    if isinstance(rooms, dict):
+        rooms = rooms.values()
+    elif not isinstance(rooms, (list, tuple)):
+        return []
+    return [r for r in rooms if isinstance(r, dict)]
+
+
 def _normalize_areas(raw) -> list[dict]:
     """Keep the fields we render/expose, resolving the plugin's
     room_id = room_id ?? id + 2 raster-id convention."""

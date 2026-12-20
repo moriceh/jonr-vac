@@ -52,6 +52,7 @@ from .spec.profiles.xtl import (
     xtl_sequence_payload,
 )
 from .spec.types import XtlMapCapability
+from .xtl_map import room_records
 
 # Serialise commands to the device (one MIoT write at a time).
 PARALLEL_UPDATES = 1
@@ -333,8 +334,11 @@ class JonrVacuum(CoordinatorEntity[JonrVacuumCoordinator], StateVacuumEntity):
         if map_coord is None or getattr(map_coord, "data", None) is None:
             raise HomeAssistantError(
                 "No map cached yet — wait for the map camera to render once")
-        return int(map_coord.data.map_id), list(
-            map_coord.data.attributes.get("rooms") or [])
+        # `attributes["rooms"]` is a record keyed by room id: take its record
+        # values (list() of it would be the id strings, and every caller's
+        # r.get("room_id") would then raise AttributeError).
+        return int(map_coord.data.map_id), room_records(
+            map_coord.data.attributes.get("rooms"))
 
     def _schedule_map_refresh(self) -> None:
         """Re-pull the map after a write: the plugin reloads it the same way
